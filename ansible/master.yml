@@ -1,0 +1,43 @@
+---
+- name: Initialize Kubernetes control plane
+  hosts: masters
+  become: true
+
+  tasks:
+    - name: Initialize Kubernetes cluster
+      ansible.builtin.command: >
+        kubeadm init
+        --apiserver-advertise-address={{ ansible_facts['default_ipv4']['address'] }}
+        --pod-network-cidr=10.244.0.0/16
+        --cri-socket=unix:///run/cri-dockerd.sock
+        --kubernetes-version=v1.35.12
+        --skip-token-print
+      args:
+        creates: /etc/kubernetes/admin.conf
+
+    - name: Create kubeconfig directory
+      ansible.builtin.file:
+        path: /home/ubuntu/.kube
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0700"
+
+    - name: Copy kubeconfig
+      ansible.builtin.copy:
+        src: /etc/kubernetes/admin.conf
+        dest: /home/ubuntu/.kube/config
+        remote_src: true
+        owner: ubuntu
+        group: ubuntu
+        mode: "0600"
+
+    - name: Install Flannel
+      ansible.builtin.command: >
+        kubectl --kubeconfig=/etc/kubernetes/admin.conf
+        apply -f
+        https://github.com/flannel-io/flannel/releases/download/v0.29.0/kube-flannel.yml
+      register: flannel
+      changed_when: >
+        'created' in flannel.stdout or
+        'configured' in flannel.stdout

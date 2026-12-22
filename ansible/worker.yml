@@ -1,0 +1,25 @@
+---
+- name: Join worker nodes to Kubernetes cluster
+  hosts: workers
+  become: true
+
+  tasks:
+    - name: Check if worker is already joined
+      ansible.builtin.stat:
+        path: /etc/kubernetes/kubelet.conf
+      register: kubelet_conf
+
+    - name: Join worker to cluster
+      when: not kubelet_conf.stat.exists
+      block:
+        - name: Generate join command
+          ansible.builtin.command: kubeadm token create --ttl 15m --print-join-command
+          delegate_to: "{{ groups['masters'][0] }}"
+          register: join_command
+          no_log: true
+
+        - name: Execute join command
+          ansible.builtin.command: >-
+            {{ join_command.stdout }}
+            --cri-socket=unix:///run/cri-dockerd.sock
+          no_log: true
