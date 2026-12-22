@@ -1,0 +1,19 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+
+# Credentials
+.env
+*.pem
+*.key
+key.json
+authorized_key.json
+
+# IDE
+.idea/
+.vscode/
