@@ -1,0 +1,91 @@
+---
+- name: Configure cluster nodes
+  hosts: all
+  become: true
+
+  vars:
+    users:
+      - developer
+      - admin
+
+    cri_version: "0.4.11"
+
+  tasks:
+    - name: Update system packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+        cache_valid_time: 3600
+
+    - name: Install Docker and dependencies
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - curl
+          - ca-certificates
+        state: present
+
+    - name: Enable and start Docker
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Create users
+      ansible.builtin.user:
+        name: "{{ item }}"
+        shell: /bin/bash
+        create_home: true
+        groups: docker
+        append: true
+        state: present
+      loop: "{{ users }}"
+
+    - name: Download cri-dockerd
+      ansible.builtin.get_url:
+        url: "https://github.com/Mirantis/cri-dockerd/releases/download/v{{ cri_version }}/cri-dockerd-{{ cri_version }}.amd64.tgz"
+        dest: /tmp/cri-dockerd.tgz
+        checksum: "sha256:eb8a965169e82da1e57339a2f0a9296fcaff3202455fd7254080cdb53f4d0522"
+        mode: "0644"
+
+    - name: Install cri-dockerd
+      ansible.builtin.unarchive:
+        src: /tmp/cri-dockerd.tgz
+        dest: /usr/local/bin/
+        remote_src: true
+        extra_opts:
+          - --strip-components=1
+      notify: Restart cri-dockerd
+
+    - name: Configure cri-dockerd service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/cri-docker.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Docker CRI adapter
+          After=network-online.target docker.service
+          Requires=docker.service
+
+          [Service]
+          ExecStart=/usr/local/bin/cri-dockerd --container-runtime-endpoint=unix:///run/cri-dockerd.sock
+          Restart=always
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart cri-dockerd
+
+    - name: Enable and start cri-dockerd
+      ansible.builtin.systemd:
+        name: cri-docker
+        daemon_reload: true
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Restart cri-dockerd
+      ansible.builtin.systemd:
+        name: cri-docker
+        daemon_reload: true
+        state: restarted

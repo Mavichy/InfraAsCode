@@ -7,6 +7,10 @@
 *.tfplan
 crash.log
 
+# Ansible
+ansible/inventory.ini
+*.retry
+
 # Credentials
 .env
 *.pem
