@@ -1,0 +1,22 @@
+---
+- name: Load application image on worker nodes
+  hosts: workers
+  become: true
+
+  tasks:
+    - name: Copy Docker image archive
+      ansible.builtin.copy:
+        src: /tmp/new-year-app.tar
+        dest: /tmp/new-year-app.tar
+        mode: "0644"
+      register: image_archive
+
+    - name: Check application image
+      ansible.builtin.command: docker image inspect new-year-app:1.0
+      register: image_check
+      changed_when: false
+      failed_when: false
+
+    - name: Load Docker image
+      ansible.builtin.command: docker load -i /tmp/new-year-app.tar
+      when: image_archive.changed or image_check.rc != 0

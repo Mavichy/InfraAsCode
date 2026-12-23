@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: new-year-app
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: new-year-app
+
+  template:
+    metadata:
+      labels:
+        app: new-year-app
+
+    spec:
+      containers:
+        - name: new-year-app
+          image: new-year-app:1.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080

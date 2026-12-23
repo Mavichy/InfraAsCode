@@ -23,6 +23,7 @@
           - docker.io
           - curl
           - ca-certificates
+          - socat
         state: present
 
     - name: Enable and start Docker
