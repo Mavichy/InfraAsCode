@@ -42,6 +42,7 @@
         append: true
         state: present
       loop: "{{ users }}"
+      tags: users
 
     - name: Download cri-dockerd
       ansible.builtin.get_url:

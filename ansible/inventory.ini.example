@@ -2,7 +2,7 @@
 master ansible_host=MASTER_IP
 
 [workers]
-worker ansible_host=WORKER_IP
+worker ansible_host=WORKER_INTERNAL_IP ansible_ssh_common_args='-o ProxyJump=ubuntu@MASTER_IP'
 
 [all:vars]
 ansible_user=ubuntu
