@@ -1,0 +1,97 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background: #041a35 url("/background.png") center center / cover no-repeat;
+    color: #fff8e7;
+    font-family: Georgia, "Times New Roman", serif;
+    overflow: hidden;
+}
+
+main {
+    position: absolute;
+    top: 39%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 52%;
+    text-align: center;
+    animation: appear 1.5s ease-out;
+}
+
+.decoration {
+    color: #ffda8a;
+    font-size: 2.6vmin;
+    margin-bottom: 1.5vmin;
+}
+
+h1 {
+    font-size: 7.5vmin;
+    font-weight: normal;
+    font-style: italic;
+    color: #ffe2a1;
+    text-shadow: 0 0 25px rgba(255, 190, 80, 0.4);
+}
+
+h2 {
+    margin-top: 1.5vmin;
+    font-size: 5.5vmin;
+    font-weight: normal;
+    line-height: 1.15;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+.author {
+    margin-top: 3vmin;
+    font-size: 2.2vmin;
+    font-style: italic;
+    line-height: 1.5;
+    color: #f5dfbb;
+}
+
+.hostname {
+    display: inline-block;
+    margin-top: 2.5vmin;
+    padding: 0.8vmin 1.8vmin;
+    font-family: monospace;
+    font-size: 1.6vmin;
+    color: #bad6ee;
+    background: rgba(5, 25, 50, 0.5);
+    border: 1px solid rgba(186, 214, 238, 0.25);
+    border-radius: 20px;
+}
+
+.snow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(2px 2px at 30px 40px, white, transparent),
+        radial-gradient(2px 2px at 120px 90px, white, transparent),
+        radial-gradient(3px 3px at 200px 180px, white, transparent),
+        radial-gradient(2px 2px at 80px 230px, white, transparent);
+    background-size: 260px 260px;
+    opacity: 0.55;
+    animation: snowfall 12s linear infinite;
+}
+
+@keyframes snowfall {
+    from {
+        background-position: 0 0;
+    }
+    to {
+        background-position: 0 260px;
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
