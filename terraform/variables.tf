@@ -13,7 +13,7 @@ variable "nodes" {
 
   default = {
     master = 4
-    worker = 2
+    worker = 4
   }
 }
 

@@ -48,6 +48,9 @@ resource "yandex_compute_instance" "node" {
   hostname    = each.key
   platform_id = "standard-v3"
   zone        = each.key == "master" ? "ru-central1-d" : var.zone
+
+  allow_stopping_for_update = each.key == "worker"
+
   resources {
     cores  = 2
     memory = each.value
