@@ -1,0 +1,106 @@
+---
+- name: Configure Kubernetes user access
+  hosts: masters
+  become: true
+
+  vars:
+    users:
+      - developer
+      - admin
+
+  tasks:
+    - name: Create kubeadm configuration for users
+      ansible.builtin.copy:
+        dest: /etc/kubernetes/users.yaml
+        mode: "0600"
+        content: |
+          apiVersion: kubeadm.k8s.io/v1beta4
+          kind: ClusterConfiguration
+          clusterName: kubernetes
+          controlPlaneEndpoint: "{{ ansible_facts['default_ipv4']['address'] }}:6443"
+          certificatesDir: /etc/kubernetes/pki
+          kubernetesVersion: v1.35.12
+
+    - name: Generate user kubeconfigs
+      ansible.builtin.shell: |
+        umask 077
+        kubeadm kubeconfig user \
+          --config=/etc/kubernetes/users.yaml \
+          --client-name={{ item }} \
+          --org=iac-users > /etc/kubernetes/{{ item }}.conf.tmp &&
+        mv /etc/kubernetes/{{ item }}.conf.tmp /etc/kubernetes/{{ item }}.conf
+      args:
+        creates: "/etc/kubernetes/{{ item }}.conf"
+      loop: "{{ users }}"
+
+    - name: Configure Kubernetes permissions
+      ansible.builtin.command: >
+        kubectl --kubeconfig=/etc/kubernetes/admin.conf
+        apply -f -
+      args:
+        stdin: |
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          metadata:
+            name: iac-reader
+          rules:
+            - apiGroups: [""]
+              resources: ["nodes", "pods", "services"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["apps"]
+              resources: ["deployments"]
+              verbs: ["get", "list", "watch"]
+          ---
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRoleBinding
+          metadata:
+            name: iac-reader
+          subjects:
+            - kind: Group
+              name: iac-users
+              apiGroup: rbac.authorization.k8s.io
+          roleRef:
+            kind: ClusterRole
+            name: iac-reader
+            apiGroup: rbac.authorization.k8s.io
+      register: rbac
+      changed_when: >
+        'created' in rbac.stdout or
+        'configured' in rbac.stdout
+
+    - name: Read user kubeconfigs
+      ansible.builtin.slurp:
+        src: "/etc/kubernetes/{{ item }}.conf"
+      loop: "{{ users }}"
+      register: kubeconfigs
+      no_log: true
+
+- name: Distribute kubeconfigs to all nodes
+  hosts: all
+  become: true
+
+  vars:
+    users:
+      - developer
+      - admin
+
+  tasks:
+    - name: Create kubeconfig directories
+      ansible.builtin.file:
+        path: "/home/{{ item }}/.kube"
+        state: directory
+        owner: "{{ item }}"
+        group: "{{ item }}"
+        mode: "0700"
+      loop: "{{ users }}"
+
+    - name: Copy user kubeconfigs
+      ansible.builtin.copy:
+        content: "{{ item.content | b64decode }}"
+        dest: "/home/{{ item.item }}/.kube/config"
+        owner: "{{ item.item }}"
+        group: "{{ item.item }}"
+        mode: "0600"
+      loop: "{{ hostvars[groups['masters'][0]].kubeconfigs.results }}"
+      no_log: true
+      diff: false

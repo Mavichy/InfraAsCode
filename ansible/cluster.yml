@@ -2,3 +2,4 @@
 - import_playbook: k8s.yml
 - import_playbook: master.yml
 - import_playbook: worker.yml
+- import_playbook: users.yml
